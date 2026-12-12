@@ -139,12 +139,40 @@ void trimRight(char* s)
         s[i--] = '\0';
 }
 
+/*
+ * trimLeft - remove spaces and tabs from the START of s.
+ * Works in place: s itself is changed.
+ * Example: "   Avatar"  ->  "Avatar"
+ */
+void trimLeft(char* s)
+{
+    int i = 0;   /* index of the first char that is NOT a space */
+
+    /* move i forward over all the spaces/tabs at the start.
+     * The loop stops at the first real char, or at '\0'
+     * (if the string is all spaces or empty).
+     */
+    while (s[i] == ' ' || s[i] == '\t')
+        i++;
+
+    /* if there were spaces (i > 0), shift the rest of the string
+     * i places to the left, over the spaces.
+     *   s + i          - where the real text starts
+     *   strlen(s+i)+1  - how many chars to move, including the '\0'
+     * memmove (not strcpy) is used because source and destination
+     * overlap - they are the same string.
+     */
+    if (i > 0)
+        memmove(s, s + i, strlen(s + i) + 1);
+}
+
 /* one line -> new Song, or NULL if the line is not a valid record */
 void copyField(char* dst, const char* src, int len)
 {
     strncpy(dst, src, len);
     dst[len] = '\0';//string end
     trimRight(dst);
+    trimLeft(dst);
 }
 
 bool ParseSongLine(const char * line, Song * song)
@@ -201,7 +229,7 @@ void WriteSongFile(const char * filename, Song_Node * song_list) {
     }
     while(song_list!=NULL){
         Song * s = &song_list->song;
-        fprintf(fout,"%-5d %-30s %-30s %-5d %-30s\n", 
+        fprintf(fout,"%-5d %-30s %-30s %-10d %-30s\n", 
             s->id,s->artist,s->album,s->trackNo,s->track);
         song_list=song_list->next;            
     }
@@ -224,13 +252,75 @@ int ReadInt() {
     while (scanf("%d", &n) != 1) {
         scanf("%*[^\n]");   /* throw away the bad input */
         scanf("%*c");       /* throw away the '\n' */
-        printf("Invalid, enter a number: ");
+        printf("Invalid input, enter a number: ");
     }
     scanf("%*[^\n]");       /* clean the rest of the line after a good number too */
     scanf("%*c");
 
     return n;
 }
+
+/*
+ * ReadString - read one line typed by the user into buf.
+ *
+ * buf  - where to store the text
+ * size - the size of buf (including room for '\0')
+ *
+ * After the call:
+ *   - buf holds the text WITHOUT the '\n'
+ *   - if the user only pressed Enter, buf is "" (empty string)
+ *   - if the user typed more than size-1 chars, the text is cut,
+ *     and the rest of the line is thrown away (nothing is left
+ *     in the input for the next read)
+ */
+void ReadStr(char* buf, int size) {
+    char* nl;   /* will point to the '\n' inside buf, if there is one */
+
+    /* fgets reads characters until ONE of these happens:
+     *   1. it reads '\n' (the user pressed Enter) - the '\n' IS stored in buf
+     *   2. buf is full (size-1 chars were read)   - no '\n' in buf
+     *   3. end of input (Ctrl+D / Ctrl+Z)         - fgets returns NULL
+     * fgets always adds '\0' at the end of what it read.
+     */
+    if (fgets(buf, size, stdin) == NULL) {
+        /* case 3: nothing could be read - return an empty string */
+        buf[0] = '\0';
+        return;
+    }
+
+    /* strchr searches buf for the character '\n'.
+     * It returns a pointer to the '\n' if found, or NULL if not found.
+     * The '\n' tells us WHY fgets stopped.
+     */
+    nl = strchr(buf, '\n');
+
+    if (nl != NULL) {
+        /* case 1: '\n' was found - the WHOLE line fit in buf.
+         * Example:  user typed "Avatar" + Enter
+         *           buf = "Avatar\n"
+         * Replace the '\n' with '\0' to end the string there:
+         *           buf = "Avatar"
+         * Empty line (only Enter): buf = "\n"  ->  buf = ""
+         * Nothing is left in the input.
+         */
+        *nl = '\0';
+    }
+    else {
+        /* case 2: no '\n' - buf filled up before the end of the line.
+         * Example:  size = 31, user typed 40 chars + Enter
+         *           buf   = first 30 chars (already ends with '\0')
+         *           input still holds: last 10 chars + '\n'
+         * If we don't remove them, the NEXT read gets them instead of
+         * waiting for the user. So we throw them away:
+         */
+        scanf("%*[^\n]");   /* skip all chars up to the '\n' (* = don't store) */
+        scanf("%*c");       /* skip the '\n' itself                           */
+    }
+    trimLeft(buf);
+    trimRight(buf);
+}
+
+
 
 
 int PrintMenuAndChoose(){
@@ -318,11 +408,18 @@ bool GetNewSongDetails(Song_Node * new_song) {
 
     Song * song = &new_song->song;
 
-    song->id = 456;
-    strcpy(song->album, "Album stam");
-    strcpy(song->artist, "Artist stam");
-    strcpy(song->track, "Track stam");
-    song->trackNo = 99;
+    printf("Please enter song ID:(-1 to exit) ");
+
+    song->id=ReadInt();
+    if(song->id == -1) return false;
+    printf("Please enter artist name:");
+    ReadStr(song->artist,FIELD_LEN);
+    printf("Please enter Album name:");
+    ReadStr(song->album,FIELD_LEN);
+    printf("Please enter track number: ");
+    song->trackNo=ReadInt();
+    printf("Please enter a track name:");
+    ReadStr(song->track,FIELD_LEN);
 
     return true;
 
