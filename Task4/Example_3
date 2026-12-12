@@ -1,0 +1,12 @@
+void destroy_item(struct Item *item)
+{
+if ( item == NULL)
+return;
+
+if (item->name != NULL){
+    free(item->name); //שחרור זיכרון
+    item->name = NULL;// אתחול בעזרת NULL
+
+}
+free(item);
+}

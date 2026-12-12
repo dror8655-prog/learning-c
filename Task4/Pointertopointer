@@ -1,0 +1,20 @@
+#include <stdio.h>
+
+struct element {
+    struct element *next;
+    int value;
+};
+struct element *head = NULL;
+
+    void insert(struct element **head, struct element *item)
+    {
+     struct element **p;
+     for (p = head; *p != NULL; p = &(*p)->next){
+     if (item->value <= (*p)->value)
+     break;
+     }   
+     item->next = *p;
+     *p=item;
+    }
+//caller does this
+insert(&head, item);

@@ -1,0 +1,366 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+
+#define LOG_FILE_NAME "LOG.txt"
+#define PLAYLIST_FILE_NAME "PLAYLIST.txt"
+#define ID_LEN      5     /* width of the id column             */
+#define FIELD_LEN   30    /* width of artist / album / track    */
+#define NAME_LEN    (FIELD_LEN + 1)   /* array size, with '\0'   */
+#define LINE_LEN    256
+
+/* column where each field starts (each field + one space) */
+#define ID_POS      (0)
+#define ARTIST_POS  (ID_POS + ID_LEN+  1)
+#define ALBUM_POS   (ARTIST_POS + FIELD_LEN + 1)
+#define TRACKNO_POS (ALBUM_POS + FIELD_LEN -1 /*mistake in file*/ + 1)
+#define TRACK_POS   (TRACKNO_POS + ID_LEN + 1)
+
+
+FILE * log_file = NULL;//Can be used only after open log
+
+typedef struct Song{
+    int id, trackNo;
+    char artist[NAME_LEN], album[NAME_LEN], track[NAME_LEN];
+
+}Song;
+
+typedef struct Song_Node{
+    Song song;
+    struct Song_Node * next ;
+    struct Song_Node * prev ;
+
+}Song_Node;
+
+//=========================================================
+// List operations
+
+typedef Song_Node Node ; // todo rename node to Song Node
+
+/**
+ * Empty song, fill later  by caller
+ */
+Song_Node *CreateNode() {
+    Song_Node *node = malloc(sizeof(Song_Node));
+    if (node == NULL) {
+        return NULL;
+    }
+
+    // for easier debugging
+    node->song.id = 0;
+    node->song.album[0] = 0;
+    node->song.artist[0] = 0;
+    node->song.track[0] = 0;
+    node->song.trackNo = 0;
+
+    node->next = NULL;
+    node->prev = NULL;
+    return node;
+}
+
+Node *AddNode(Node *list, Node * node) {
+    if (node == NULL) {
+        return list;
+    }
+    if (list == NULL) {
+        return node;
+    }
+
+    Node *last = list;
+    while (last->next != NULL) {
+        last = last->next;
+    }
+    last->next = node;
+    node->prev=last;
+    return list;
+}
+
+Node * DeleteNode(Node * list, Node * node) {
+    // TODO
+}
+
+void FreeList(Node *list) {
+    while (list != NULL) {
+        Node *next = list->next;
+        free(list);
+        list = next;
+    }
+}
+
+int ListLenght(Node * list){
+    Node * lenght;
+    lenght=list;
+    int i=1;
+    while(lenght!=NULL){
+        lenght=lenght->next;
+        i++;
+    }
+    printf("\n list lenght is %d\n",i-1);
+
+    return i;
+}
+// end of lis toperations
+//=============================================
+
+FILE * OpenLogFile(const char * logfilename){
+
+}
+
+void Log(const char  *  msg) {
+
+    // print both to terminal and log file
+
+    printf(msg);
+    if (log_file != NULL) {
+        fprintf(log_file, msg);
+    }
+
+}
+
+
+
+//=================================
+// Handling songs
+
+/*bool ParseSongLine(const char * line, Song * song) {
+    //132 | Avatar | Avatar Country | A Statue of the King | 7 
+    //ID  | Artist_Name | Album_Name|Track_Name            |Track No
+    fprintf(fp,"%-5d %-30s %-30s %-30s %-5d\n", par1, par2, par3, par4, par5);
+
+}*/
+void trimRight(char* s)
+{
+    int i = (int)strlen(s) - 1;
+    while (i >= 0 && (s[i] == ' ' || s[i] == '\n' || s[i] == '\r'))
+        s[i--] = '\0';
+}
+
+/* one line -> new Song, or NULL if the line is not a valid record */
+void copyField(char* dst, const char* src, int len)
+{
+    strncpy(dst, src, len);
+    dst[len] = '\0';//string end
+    trimRight(dst);
+}
+
+bool ParseSongLine(const char * line, Song * song)
+{
+    
+
+    if (strlen(line) <= TRACKNO_POS)
+        return false;            /* empty or broken line */
+    if (sscanf(line, "%d", &song->id) != 1)
+        return false;            /* header line: "ID" is not a number */
+
+    copyField(song->artist, line + ARTIST_POS, FIELD_LEN);
+    copyField(song->album,  line + ALBUM_POS,  FIELD_LEN);
+    copyField(song->track,  line + TRACK_POS,  FIELD_LEN);
+    
+    song->trackNo = atoi(line + TRACKNO_POS);
+
+    return true;
+}
+
+bool LoadSongs(const char * filename, Song_Node * * song_list){
+
+    // return NULL in casde of empty list with it is valid result
+    FILE * fin =fopen(filename,"r");
+    if(fin==NULL){
+        printf("File %s Not Found\n",filename);
+        return false;
+    }
+    Song_Node * list = NULL;
+    char line[512];
+    while(true){
+        if(fgets(line , 512 , fin)==NULL){ 
+            break;
+        }
+          Song_Node * song=CreateNode();
+
+        bool success = ParseSongLine(line, &song->song);
+        if (success) {
+            list = AddNode(list, song);
+        }else{FreeList(song);}   
+             
+
+    }
+    fclose(fin);
+    * song_list = list;
+    return true;
+}
+
+void ShowCurrentSong(const Song_Node * current){
+    // current - if NULL list is empty
+    if(current==NULL){
+        printf("Current song is NULL\n");
+        return;
+    }
+    printf("song id:%d , artist: %s ,album:%s , track:%s , trackNo: %d\n",
+              current->song.id,current->song.artist,current->song.album
+              ,current->song.track,current->song.trackNo);
+}
+
+
+int PrintMenuAndChoose(){
+
+    while(true) {
+
+        printf("Menu:\n1.Play 2.Next 3.Prev 4.Search 5.Add 6.Delete 7.Sort 8.Shuffle 0.Exit: ");
+        int i ;
+
+        if(scanf("%d",&i)==1){
+
+            if(i>=0 && i<=8)
+            return i;
+        }
+
+        Log("Invalid Input ! please enter a number from 0 to 8 ");
+        // and try again
+    
+    }
+}
+
+Song_Node * NextSong(Song_Node * current){
+    if(current==NULL)
+    return NULL;
+    if(current->next==NULL){
+        return current; // stayin on last song
+    }
+    current=current->next;
+    return current;    
+}
+
+Song_Node * PrevSong(Song_Node * current){
+    if(current==NULL)
+        return NULL;
+    if(current->prev==NULL){
+        return current; // stayin on first song
+    }
+    current=current->prev;
+    return current;    
+    
+}
+
+Song_Node * SearchSong(Song_Node * song_list){
+
+
+    char * name = NULL;
+    char * date = NULL;
+
+    printf("Can't find song ahuthor %s date %s\n", name, date);
+    fprintf(log_file,"Can't find song ahuthor %s date %s\n", name, date);
+
+    return NULL;
+
+}
+
+Song_Node* AddSong(Song_Node * song_list){
+
+}
+
+Song_Node* DeleteSong(Song_Node * song_list){
+
+}
+
+Song_Node* SortPlaylist(Song_Node * song_list){
+
+}
+
+Song_Node* ShuffelList(Song_Node * song_list){
+
+}
+
+void PrintSongList(Song_Node* song_list){
+    while(song_list->next!=NULL){
+
+        ShowCurrentSong(song_list);
+
+              song_list=song_list->next;
+    }
+}
+
+
+
+
+int main(){
+    
+
+log_file =OpenLogFile(LOG_FILE_NAME);
+if(log_file == NULL){
+    printf("Cant Open log file");
+    return 1;
+}
+// from this point log() can be called
+
+Song_Node * song_list = NULL;
+bool success = LoadSongs(PLAYLIST_FILE_NAME, &song_list);
+
+if( ! success ){
+    Log("Cant Open Playlist file");
+
+    return 1;
+
+}
+PrintSongList(song_list);
+const Song_Node * current = song_list;
+
+int menu_selection = -1;
+
+while(menu_selection != 0){
+    ShowCurrentSong(current);
+    int menu_selection = PrintMenuAndChoose();
+    switch (menu_selection){
+        case 0:
+            break; // while will be terminated
+        case 1:
+            ShowCurrentSong(current);
+            break; // continue the while
+        case 2:
+            current=NextSong(current);
+            break;
+        case 3:
+            current=PrevSong(current);
+            break;
+        case 4:
+            Song_Node* search_result=SearchSong(song_list);
+            if(search_result != NULL)
+                current=search_result;
+            break;
+        case 5:
+            song_list=AddSong(song_list);
+            break;
+        case 6:
+            song_list=DeleteSong(song_list);
+            break;
+        case 7:
+            song_list=SortPlaylist(song_list);
+            break;
+        case 8:
+            song_list=ShuffelList(song_list);
+            break;
+
+        default:
+            // internal SW error , handled by inner function
+            // try again
+    }
+}
+
+FreeList(song_list);
+fclose(log_file);
+
+}
+
+
+
+
+/*check argc -&gt; if no file name: print usage, exit
+load songs from file
+open log file
+current = first song
+loop:
+show current song + menu
+read choice
+switch (choice) -&gt; call ONE function per option
+until choice == 0
+free list, close files*/
