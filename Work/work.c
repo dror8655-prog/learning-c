@@ -190,7 +190,22 @@ bool LoadSongs(const char * filename, Song_Node * * song_list){
     return true;
 }
 
-void ShowCurrentSong(const Song_Node * current){
+void WriteSongFile(const char * filename, Song_Node * song_list) {
+    FILE * fout=fopen(filename,"w");
+    if(fout==NULL){
+        printf("Cant Open File %s for write\n",filename);
+        return ;
+    }
+    while(song_list!=NULL){
+        Song * s = &song_list->song;
+        fprintf(fout,"%-5d %-30s %-30s %-5d %-30s\n", 
+            s->id,s->artist,s->album,s->trackNo,s->track);
+            
+    }
+    fclose(filename);
+}
+
+void PrintSongDetails(const Song_Node * current){
     // current - if NULL list is empty
     if(current==NULL){
         printf("Current song is NULL\n");
@@ -252,6 +267,23 @@ Song_Node * PrevSong(Song_Node * current){
     
 }
 
+Song_Node * SearchSongByID(Song_Node * song_list, int id){// search by id only
+
+
+    while(song_list != NULL) {
+
+        if(song_list->song.id == id){
+            return song_list;
+        }
+        
+        song_list=song_list->next;        
+    }
+
+    return NULL; // not found    
+
+}
+
+
 Song_Node * SearchSong(Song_Node * song_list){// search by id only
 
     int id =0 ;
@@ -269,21 +301,61 @@ Song_Node * SearchSong(Song_Node * song_list){// search by id only
          break;
     }
 
-    while(song_list != NULL) {
+    return SearchSongByID(song_list, id);
 
-        if(song_list->song.id == id){
-            return song_list;
-        }
-        
-        song_list=song_list->next;        
-    }
+    return NULL; // not found    
 
-    return NULL; // not found
-    
+}
+
+bool GetNewSongDetails(Song_Node * new_song) {
+    // return false if user wnat to abort
+    // otherwise loop till valid input
+
+    // dummy
+
+    Song * song = &new_song->song;
+
+    song->id = 456;
+    strcpy(song->album, "Album stam");
+    strcpy(song->artist, "Artist stam");
+    strcpy(song->track, "Track stam");
+    song->trackNo = 99;
+
+    return true;
 
 }
 
 Song_Node* AddSong(Song_Node * song_list){
+
+    // story of the function:
+    // 2. create node
+    // 1. get new song details, exit if null
+    // 3. Check if ID is not duplication
+    // 3. Add it to the list
+    // 4  rewrite the file
+
+    Song_Node * new_song = CreateNode(); // ✅
+
+    if ( ! GetNewSongDetails(new_song)) {
+        FreeList(new_song);
+        return song_list;
+    }
+
+    // todo search by ID, if found ignore and retunr
+    // TBD
+
+    Song_Node * already = SearchSongByID(song_list, new_song->song.id);
+    if (already != NULL) {
+        printf("!!!Song with id %d already exist, ignoring!!!\n");
+        FreeList(new_song);
+        return song_list;
+    }
+
+    song_list = AddNode(song_list,new_song); //✅
+
+    WriteSongFile(LOG_FILE_NAME, song_list);
+    return song_list;
+
 
 }
 
@@ -300,9 +372,9 @@ Song_Node* ShuffelList(Song_Node * song_list){
 }
 
 void PrintSongList(Song_Node* song_list){
-    while(song_list->next!=NULL){
+    while(song_list!=NULL){
 
-        ShowCurrentSong(song_list);
+        PrintSongDetails(song_list);
 
               song_list=song_list->next;
     }
@@ -336,13 +408,15 @@ const Song_Node * current = song_list;
 int menu_selection = -1;
 
 while(menu_selection != 0){
-    ShowCurrentSong(current);
+    printf("Current song:");
+    PrintSongDetails(current);
     int menu_selection = PrintMenuAndChoose();
     switch (menu_selection){
         case 0:
             break; // while will be terminated
         case 1:
-            ShowCurrentSong(current);
+            printf("Plaing song:");
+            PrintSongDetails(current);
             break; // continue the while
         case 2:
             current=NextSong(current);
@@ -353,13 +427,14 @@ while(menu_selection != 0){
         case 4:
             Song_Node* search_result=SearchSong(song_list);
             if(search_result == NULL) {
-                printf("Song not found");
+                printf("Song not found\n");
             } else {
                 current=search_result;
             }
             break;
         case 5:
             song_list=AddSong(song_list);
+            PrintSongList(song_list);
             break;
         case 6:
             song_list=DeleteSong(song_list);
