@@ -104,6 +104,9 @@ int ListLenght(Node * list){
 //=============================================
 
 FILE * OpenLogFile(const char * logfilename){
+    FILE * fout= fopen(logfilename,"a");
+
+    return fout;
 
 }
 
@@ -200,9 +203,9 @@ void WriteSongFile(const char * filename, Song_Node * song_list) {
         Song * s = &song_list->song;
         fprintf(fout,"%-5d %-30s %-30s %-5d %-30s\n", 
             s->id,s->artist,s->album,s->trackNo,s->track);
-            
+        song_list=song_list->next;            
     }
-    fclose(filename);
+    fclose(fout);
 }
 
 void PrintSongDetails(const Song_Node * current){
@@ -353,7 +356,7 @@ Song_Node* AddSong(Song_Node * song_list){
 
     song_list = AddNode(song_list,new_song); //✅
 
-    WriteSongFile(LOG_FILE_NAME, song_list);
+    WriteSongFile(PLAYLIST_FILE_NAME, song_list);
     return song_list;
 
 
@@ -410,7 +413,7 @@ int menu_selection = -1;
 while(menu_selection != 0){
     printf("Current song:");
     PrintSongDetails(current);
-    int menu_selection = PrintMenuAndChoose();
+    menu_selection = PrintMenuAndChoose();
     switch (menu_selection){
         case 0:
             break; // while will be terminated
