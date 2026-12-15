@@ -20,6 +20,10 @@
 #define TRACKNO_POS (ALBUM_POS + ALBUM_LEN - 1 /*mistake in file*/ + 1)
 #define TRACK_POS (TRACKNO_POS + TRACK_NUMBER_LEN + 1)
 
+#define BY_ARTIST_NAME 1
+#define BY_ALBUM_NAME 2
+#define BY_TRACK_NAME 3
+
 typedef FILE *FILE_PTR;
 
 FILE_PTR files[2]; // //Can be used only after open log
@@ -389,13 +393,30 @@ const Song_Node *PrevSong(const Song_Node *current)
     return current;
 }
 
-Song_Node *SearchSongByArtistNameImpl(Song_Node *song_list, char *name)
+char *GetName(const Song *song, int selection)
+{
+    switch (selection)
+    {
+    case BY_ARTIST_NAME:
+        return song->artist;
+    case BY_ALBUM_NAME:
+        return song->album;
+    case BY_TRACK_NAME:
+        return song->track;
+
+    default:
+        return song->artist;
+    }
+}
+
+Song_Node *SearchSongByAnyImpl(Song_Node *song_list, char *name, int selection)
 { // search by id only
 
     while (song_list != NULL)
     {
+        const char * the_name = GetName(&song_list->song, selection);
 
-        if (strcmpi(song_list->song.artist, name) == 0)
+        if (strcmpi(the_name, name) == 0)
         {
             return song_list;
         }
@@ -404,6 +425,31 @@ Song_Node *SearchSongByArtistNameImpl(Song_Node *song_list, char *name)
     }
 
     return NULL; // not found
+}
+
+Song_Node *SearchByAnyAndDisplay(Song_Node *song_list, const char *name, int selection)
+{ // search by id only
+
+    Song_Node *first = SearchSongByAnyImpl(song_list, name, selection);
+    if (first != NULL)
+    {
+        for (int i = 0; i < 2; i++)
+            fprintf(files[i], "Found these songs:\n");
+        Song_Node *next = first;
+
+        while (next != NULL)
+        {
+            PrintSongDetails(next);
+            next = next->next; // skip this one
+
+            if (next != NULL)
+            {
+                next = SearchSongByAnyImpl(next, name, selection);
+            }
+        }
+    }
+
+    return first;
 }
 
 Song_Node *SearchByArtistName(Song_Node *song_list)
@@ -426,42 +472,9 @@ Song_Node *SearchByArtistName(Song_Node *song_list)
         break;
     }
 
-    Song_Node *first = SearchSongByArtistNameImpl(song_list, name);
-    if (first != NULL)
-    {
-        for (int i = 0; i < 2; i++)
-            fprintf(files[i], "Found these songs:\n");
-        Song_Node *next = first;
-        
-        while (next != NULL)
-        {
-            PrintSongDetails(next);
-            next = next->next; // skip this one
-
-            if (next != NULL) {            
-                next = SearchSongByArtistNameImpl(next, name);
-            }
-        }
-    }
-
-    return first;
+    return SearchByAnyAndDisplay(song_list, name, BY_ARTIST_NAME);
 }
-Song_Node *SearchSongByAlbumNameImpl(Song_Node *song_list, char *name)
-{ // search by id only
 
-    while (song_list != NULL)
-    {
-
-        if (strcmpi(song_list->song.album, name) == 0)
-        {
-            return song_list;
-        }
-
-        song_list = song_list->next;
-    }
-
-    return NULL; // not found
-}
 
 Song_Node *SearchByAlbumName(Song_Node *song_list)
 { // search by id only
@@ -483,23 +496,7 @@ Song_Node *SearchByAlbumName(Song_Node *song_list)
         break;
     }
 
-    return SearchSongByAlbumNameImpl(song_list, name);
-}
-Song_Node *SearchSongByTrackNameImpl(Song_Node *song_list, char *name)
-{ // search by id only
-
-    while (song_list != NULL)
-    {
-
-        if (strcmpi(song_list->song.track, name) == 0)
-        {
-            return song_list;
-        }
-
-        song_list = song_list->next;
-    }
-
-    return NULL; // not found
+    return SearchByAnyAndDisplay(song_list, name, BY_ALBUM_NAME);
 }
 
 Song_Node *SearchByTrackName(Song_Node *song_list)
@@ -522,7 +519,7 @@ Song_Node *SearchByTrackName(Song_Node *song_list)
         break;
     }
 
-    return SearchSongByTrackNameImpl(song_list, name);
+    return SearchByAnyAndDisplay(song_list, name, BY_TRACK_NAME);
 }
 Song_Node *SearchSong(Song_Node *song_list)
 {
@@ -531,7 +528,9 @@ Song_Node *SearchSong(Song_Node *song_list)
     {
         for (int i = 0; i < 2; i++)
             fprintf(files[i],
-                    "Please enter 1 to search by artist name,  2 to search by album name , 3 to search by track name(-1 for exit)\n ");
+                    "Please enter search by selection: %d artist name,  %d album name , %d to search by track name(-1 for exit)\n ",
+                BY_ARTIST_NAME, BY_ALBUM_NAME, BY_TRACK_NAME);
+                
         slection = ReadInt();
         if (slection == -1)
         {
