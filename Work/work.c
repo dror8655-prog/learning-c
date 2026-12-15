@@ -230,6 +230,10 @@ void WriteSongFile(const char * filename, Song_Node * song_list) {
         printf("Cant Open File %s for write\n",filename);
         return ;
     }
+    
+    fprintf(fout,"%-5s %-30s %-29s %-9s %-30s\n",
+        "ID", "ArtistName" , "AlbumName" , "TrackNo" , "TrackName");
+
     while(song_list!=NULL){
         Song * s = &song_list->song;
         fprintf(fout,"%-5d %-30s %-29s %-9d %-30s\n", 
