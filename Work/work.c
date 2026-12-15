@@ -91,7 +91,7 @@ void FreeList(Node *list) {
 int ListLenght(Node * list){
     Node * lenght;
     lenght=list;
-    int i=1;
+    int i=0;
     while(lenght!=NULL){
         lenght=lenght->next;
         i++;
@@ -132,6 +132,7 @@ void Log(const char  *  msg) {
     fprintf(fp,"%-5d %-30s %-30s %-30s %-5d\n", par1, par2, par3, par4, par5);
 
 }*/
+
 void trimRight(char* s)
 {
     int i = (int)strlen(s) - 1;
@@ -239,12 +240,21 @@ void WriteSongFile(const char * filename, Song_Node * song_list) {
 void PrintSongDetails(const Song_Node * current){
     // current - if NULL list is empty
     if(current==NULL){
-        printf("Current song is NULL\n");
+        printf("Current song is undefined\n");
         return;
     }
     printf("song id:%d , artist: %s ,album:%s , track:%s , trackNo: %d\n",
               current->song.id,current->song.artist,current->song.album
               ,current->song.track,current->song.trackNo);
+}
+
+void PrintSongList(Song_Node* song_list){
+    while(song_list!=NULL){
+
+        PrintSongDetails(song_list);
+
+              song_list=song_list->next;
+    }
 }
 
 int ReadInt() {
@@ -454,31 +464,188 @@ Song_Node* AddSong(Song_Node * song_list){
     song_list = AddNode(song_list,new_song); //✅
 
     WriteSongFile(PLAYLIST_FILE_NAME, song_list);
+    printf("List fater addition:\n");
+    
+
     return song_list;
 
 
 }
 
 Song_Node* DeleteSong(Song_Node * song_list){
+    Song_Node * deletelist = song_list;
+    int id =0 ;
 
-}
+    while(true){
+        
+        
+        printf("enter song id for deletion(-1 for exit) :");
+
+        id = ReadInt();
+        
+        if(id==-1){
+            return song_list;
+         }
+         break;
+    }
+    while(deletelist!=NULL){
+        if(deletelist->song.id ==id){
+            if(deletelist->prev==NULL){
+                song_list=deletelist->next;
+                // thisd also handel the case d->next == NULL
+            }else{
+                // thisd also handel the case d->next == NULL
+                deletelist->prev->next=deletelist->next;
+                
+            }
+            if(deletelist->next!=NULL){
+                deletelist->next->prev=deletelist->prev;  
+           }
+            deletelist->next=NULL;
+            FreeList(deletelist);
+            break;
+
+
+        }else{
+            deletelist=deletelist->next;
+        }
+        }
+        if(deletelist==NULL){
+            printf("cant found song  id %d \n",id);
+        } else {
+            WriteSongFile(PLAYLIST_FILE_NAME, song_list);
+            printf("List fater deletion:\n");
+            PrintSongList(song_list);
+        }
+        
+        return song_list;
+       
+    }
+
+
+    Song_Node * SortByArtistName(Song_Node * song_list){
+
+        int length=ListLenght(song_list);
+
+        for(int i=length-1 ; i>=1 ; i--){
+            Song_Node * current = song_list;
+            for(int j=1; j<=i ; j++){
+                char * artist_1=current->song.artist;
+                char * artist_2=current->next->song.artist;
+                if(strcmp(artist_1,artist_2)>0){
+                    Song temp = current->song;
+                    current->song=current->next->song;
+                    current->next->song=temp;
+                }
+                current=current->next;
+            }
+        }
+
+        return song_list;
+    }
+
+    
+    Song_Node * SortByAlbumName(Song_Node * song_list){
+
+        int length=ListLenght(song_list);
+
+        for(int i=length-1 ; i>=1 ; i--){
+            Song_Node * current = song_list;
+            for(int j=1; j<=i ; j++){
+                char * artist_1=current->song.album;
+                char * artist_2=current->next->song.album;
+                if(strcmp(artist_1,artist_2)>0){
+                    Song temp = current->song;
+                    current->song=current->next->song;
+                    current->next->song=temp;
+                }
+                current=current->next;
+            }
+        }
+
+        return song_list;
+    }
+
+    Song_Node * SortByTrackName(Song_Node * song_list){
+
+        int length=ListLenght(song_list);
+
+        for(int i=length-1 ; i>=1 ; i--){
+            Song_Node * current = song_list;
+            for(int j=1; j<=i ; j++){
+                char * artist_1=current->song.track;
+                char * artist_2=current->next->song.track;
+                if(strcmp(artist_1,artist_2)>0){
+                    Song temp = current->song;
+                    current->song=current->next->song;
+                    current->next->song=temp;
+                }
+                current=current->next;
+            }
+        }
+
+        return song_list;
+    }
 
 Song_Node* SortPlaylist(Song_Node * song_list){
+    int sort =0;
+    while(true){
+        printf("Please enter 1 to sort by artist name,  2 to sort by album name , 3 to sort by track name(-1 for exit)\n ");
+        sort = ReadInt();
+        if (sort== -1){
+            return song_list;
+            }
+            break;
+    
+    }
+    
+    switch(sort){
+
+    case 1: 
+          song_list=SortByArtistName(song_list);
+            break;
+
+    case 2:
+          song_list=SortByAlbumName(song_list);
+            break;
+    case 3:
+          song_list=SortByTrackName(song_list);
+            break;
+    default:
+        
+            printf("please choose currectly");
+            } 
+    
+    
+    return song_list;
 
 }
 
 Song_Node* ShuffelList(Song_Node * song_list){
 
-}
+    
+    int length=ListLenght(song_list);
 
-void PrintSongList(Song_Node* song_list){
-    while(song_list!=NULL){
+    for(int i=(length-1)*5 ; i>=1 ; i--){
+            Song_Node * current = song_list;
+            for(int j=1; j<=length-1 ; j++){
+                char * artist_1=current->song.track;
+                char * artist_2=current->next->song.track;
+                if(rand()%2){
+                    Song temp = current->song;
+                    current->song=current->next->song;
+                    current->next->song=temp;
+                }
+                current=current->next;
+            }
+        }
 
-        PrintSongDetails(song_list);
-
-              song_list=song_list->next;
+        return song_list;
     }
-}
+
+
+
+
 
 
 
@@ -535,15 +702,31 @@ while(menu_selection != 0){
         case 5:
             song_list=AddSong(song_list);
             PrintSongList(song_list);
+            if (current == NULL) {  // was NULL due to empty list
+                current = song_list; // first song
+            }
             break;
         case 6:
+            int saved_current = -1;
+            if (current != NULL) {
+                saved_current = current->song.id;
+            }
             song_list=DeleteSong(song_list);
+            if (saved_current != -1) {
+                current = SearchSongByID(song_list, saved_current);
+                if (current == NULL) {
+                    current = song_list; // first song
+                }
+            }
+            
             break;
         case 7:
             song_list=SortPlaylist(song_list);
+            PrintSongList(song_list);
             break;
         case 8:
             song_list=ShuffelList(song_list);
+            PrintSongList(song_list);
             break;
 
         default:
