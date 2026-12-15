@@ -7,3 +7,5 @@ ID    ArtistName                     AlbumName                     TrackNo   Tra
 687   Corrosion of Conformity        No Cross No Crown             12        E.L.M.                         
 546   Francesca Michielin            2640                          5         Tropicale                      
 2     Joe Satriani                   What Happens Next             7         Headrush                       
+4     Joe Satriani                   ZZZ                           8         Head
+41    Joe Satriani                   ZZ                            9         Hea 
