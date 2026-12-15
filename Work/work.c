@@ -400,14 +400,13 @@ Song_Node *PrevSong(Song_Node *current)
     return current;
 }
 
-Song_Node *SearchSongByID(Song_Node *song_list, int id)
+Song_Node *SearchSongByArtistNameImpl(Song_Node *song_list, char * name)
 { // search by id only
 
     while (song_list != NULL)
     {
 
-        if (song_list->song.id == id)
-        {
+        if (strcmpi(song_list->song.artist, name) == 0 ) {
             return song_list;
         }
 
@@ -417,30 +416,66 @@ Song_Node *SearchSongByID(Song_Node *song_list, int id)
     return NULL; // not found
 }
 
-Song_Node *SearchSong(Song_Node *song_list)
+Song_Node *SearchByArtistName(Song_Node *song_list)
 { // search by id only
 
-    int id = 0;
+    char name[200];
 
     while (true)
     {
 
-        printf("enter song id(-1 for exit) :");
+        printf("enter song name(enter for exit) :");
 
-        id = ReadInt();
+        ReadStr(name, 200);
 
-        if (id == -1)
+        if (strlen(name) == 0)
         {
             return NULL;
         }
         break;
     }
 
-    return SearchSongByID(song_list, id);
-
-    return NULL; // not found
+    return SearchSongByArtistNameImpl(song_list, name);
 }
+Song_Node *SearchSong(Song_Node *song_list)
+{
+    int slection = 0;
+    while (true)
+    {
+        printf("Please enter 1 to search by artist name,  2 to search by album name , 3 to search by track name(-1 for exit)\n ");
+        slection = ReadInt();
+        if (slection == -1)
+        {
+            return NULL; // bug
+        }
+        break;
+    }
 
+    Song_Node * result = NULL;
+    switch (slection)
+    {
+
+    case 1:
+        result = SearchByArtistName(song_list);
+        break;
+
+    case 2:
+        result = SearchByArtistName(song_list);
+        break;
+    case 3:
+        result = SearchByArtistName(song_list);
+        break;
+    default:
+
+        printf("please choose currectly");
+    }
+
+    if (result == NULL) {
+            printf("Song not found\n");
+    }
+
+    return result;
+}
 bool GetNewSongDetails(Song_Node *new_song)
 {
     // return false if user wnat to abort
@@ -466,6 +501,24 @@ bool GetNewSongDetails(Song_Node *new_song)
 
     return true;
 }
+
+Song_Node *SearchSongByID(Song_Node *song_list, int id)
+{ // search by id only
+
+    while (song_list != NULL)
+    {
+
+        if (song_list->song.id == id)
+        {
+            return song_list;
+        }
+
+        song_list = song_list->next;
+    }
+
+    return NULL; // not found
+}
+
 
 Song_Node *AddSong(Song_Node *song_list)
 {
@@ -752,12 +805,7 @@ int main()
             break;
         case 4:
             Song_Node *search_result = SearchSong(song_list);
-            if (search_result == NULL)
-            {
-                printf("Song not found\n");
-            }
-            else
-            {
+            if (search_result != NULL) {
                 current = search_result;
             }
             break;
