@@ -7,6 +7,8 @@
 #define PLAYLIST_FILE_NAME "PLAYLIST.txt"
 #define ID_LEN      5     /* width of the id column             */
 #define FIELD_LEN   30    /* width of artist / album / track    */
+#define ALBUM_LEN   29
+#define TRACK_NUMBER_LEN   9
 #define NAME_LEN    (FIELD_LEN + 1)   /* array size, with '\0'   */
 #define LINE_LEN    256
 
@@ -14,8 +16,8 @@
 #define ID_POS      (0)
 #define ARTIST_POS  (ID_POS + ID_LEN+  1)
 #define ALBUM_POS   (ARTIST_POS + FIELD_LEN + 1)
-#define TRACKNO_POS (ALBUM_POS + FIELD_LEN -1 /*mistake in file*/ + 1)
-#define TRACK_POS   (TRACKNO_POS + ID_LEN + 1)
+#define TRACKNO_POS (ALBUM_POS + ALBUM_LEN -1 /*mistake in file*/ + 1)
+#define TRACK_POS   (TRACKNO_POS + TRACK_NUMBER_LEN + 1)
 
 
 FILE * log_file = NULL;//Can be used only after open log
@@ -230,7 +232,7 @@ void WriteSongFile(const char * filename, Song_Node * song_list) {
     }
     while(song_list!=NULL){
         Song * s = &song_list->song;
-        fprintf(fout,"%-5d %-30s %-30s %-10d %-30s\n", 
+        fprintf(fout,"%-5d %-30s %-29s %-9d %-30s\n", 
             s->id,s->artist,s->album,s->trackNo,s->track);
         song_list=song_list->next;            
     }
