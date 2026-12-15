@@ -17,7 +17,7 @@
 #define ID_POS (0)
 #define ARTIST_POS (ID_POS + ID_LEN + 1)
 #define ALBUM_POS (ARTIST_POS + FIELD_LEN + 1)
-#define TRACKNO_POS (ALBUM_POS + ALBUM_LEN - 1 /*mistake in file*/ + 1)
+#define TRACKNO_POS (ALBUM_POS + ALBUM_LEN  + 1)
 #define TRACK_POS (TRACKNO_POS + TRACK_NUMBER_LEN + 1)
 
 #define BY_ARTIST_NAME 1
@@ -530,7 +530,7 @@ Song_Node *SearchSong(Song_Node *song_list)
             fprintf(files[i],
                     "Please enter search by selection: %d artist name,  %d album name , %d to search by track name(-1 for exit)\n ",
                 BY_ARTIST_NAME, BY_ALBUM_NAME, BY_TRACK_NAME);
-                
+
         slection = ReadInt();
         if (slection == -1)
         {
@@ -961,6 +961,8 @@ int main()
 
     FreeList(song_list);
     fclose(files[1]);
+
+    return 0;
 }
 
 /*check argc -&gt; if no file name: print usage, exit
