@@ -5,47 +5,52 @@
 
 #define LOG_FILE_NAME "LOG.txt"
 #define PLAYLIST_FILE_NAME "PLAYLIST.txt"
-#define ID_LEN      5     /* width of the id column             */
-#define FIELD_LEN   30    /* width of artist / album / track    */
-#define ALBUM_LEN   29
-#define TRACK_NUMBER_LEN   9
-#define NAME_LEN    (FIELD_LEN + 1)   /* array size, with '\0'   */
-#define LINE_LEN    256
+#define ID_LEN 5     /* width of the id column             */
+#define FIELD_LEN 30 /* width of artist / album / track    */
+#define ALBUM_LEN 29
+#define TRACK_NUMBER_LEN 9
+#define NAME_LEN (FIELD_LEN + 1) /* array size, with '\0'   */
+#define LINE_LEN 256
 
 /* column where each field starts (each field + one space) */
-#define ID_POS      (0)
-#define ARTIST_POS  (ID_POS + ID_LEN+  1)
-#define ALBUM_POS   (ARTIST_POS + FIELD_LEN + 1)
-#define TRACKNO_POS (ALBUM_POS + ALBUM_LEN -1 /*mistake in file*/ + 1)
-#define TRACK_POS   (TRACKNO_POS + TRACK_NUMBER_LEN + 1)
+#define ID_POS (0)
+#define ARTIST_POS (ID_POS + ID_LEN + 1)
+#define ALBUM_POS (ARTIST_POS + FIELD_LEN + 1)
+#define TRACKNO_POS (ALBUM_POS + ALBUM_LEN - 1 /*mistake in file*/ + 1)
+#define TRACK_POS (TRACKNO_POS + TRACK_NUMBER_LEN + 1)
 
+typedef FILE *FILE_PTR;
 
-FILE * log_file = NULL;//Can be used only after open log
+FILE_PTR files[2]; // //Can be used only after open log
 
-typedef struct Song{
+typedef struct Song
+{
     int id, trackNo;
     char artist[NAME_LEN], album[NAME_LEN], track[NAME_LEN];
 
-}Song;
+} Song;
 
-typedef struct Song_Node{
+typedef struct Song_Node
+{
     Song song;
-    struct Song_Node * next ;
-    struct Song_Node * prev ;
+    struct Song_Node *next;
+    struct Song_Node *prev;
 
-}Song_Node;
+} Song_Node;
 
 //=========================================================
 // List operations
 
-typedef Song_Node Node ; // todo rename node to Song Node
+typedef Song_Node Node; // todo rename node to Song Node
 
 /**
  * Empty song, fill later  by caller
  */
-Song_Node *CreateNode() {
+Song_Node *CreateNode()
+{
     Song_Node *node = malloc(sizeof(Song_Node));
-    if (node == NULL) {
+    if (node == NULL)
+    {
         return NULL;
     }
 
@@ -61,81 +66,76 @@ Song_Node *CreateNode() {
     return node;
 }
 
-Node *AddNode(Node *list, Node * node) {
-    if (node == NULL) {
+Node *AddNode(Node *list, Node *node)
+{
+    if (node == NULL)
+    {
         return list;
     }
-    if (list == NULL) {
+    if (list == NULL)
+    {
         return node;
     }
 
     Node *last = list;
-    while (last->next != NULL) {
+    while (last->next != NULL)
+    {
         last = last->next;
     }
     last->next = node;
-    node->prev=last;
+    node->prev = last;
     return list;
 }
 
-Node * DeleteNode(Node * list, Node * node) {
+Node *DeleteNode(Node *list, Node *node)
+{
     // TODO
 }
 
-void FreeList(Node *list) {
-    while (list != NULL) {
+void FreeList(Node *list)
+{
+    while (list != NULL)
+    {
         Node *next = list->next;
         free(list);
         list = next;
     }
 }
 
-int ListLenght(Node * list){
-    Node * lenght;
-    lenght=list;
-    int i=0;
-    while(lenght!=NULL){
-        lenght=lenght->next;
+int ListLenght(Node *list)
+{
+    Node *lenght;
+    lenght = list;
+    int i = 0;
+    while (lenght != NULL)
+    {
+        lenght = lenght->next;
         i++;
     }
-    printf("\n list lenght is %d\n",i-1);
 
     return i;
 }
 // end of lis toperations
 //=============================================
 
-FILE * OpenLogFile(const char * logfilename){
-    FILE * fout= fopen(logfilename,"a");
+FILE *OpenLogFile(const char *logfilename)
+{
+    FILE *fout = fopen(logfilename, "a");
 
     return fout;
-
 }
-
-void Log(const char  *  msg) {
-
-    // print both to terminal and log file
-
-    printf(msg);
-    if (log_file != NULL) {
-        fprintf(log_file, msg);
-    }
-
-}
-
-
 
 //=================================
 // Handling songs
 
 /*bool ParseSongLine(const char * line, Song * song) {
-    //132 | Avatar | Avatar Country | A Statue of the King | 7 
+    //132 | Avatar | Avatar Country | A Statue of the King | 7
     //ID  | Artist_Name | Album_Name|Track_Name            |Track No
     fprintf(fp,"%-5d %-30s %-30s %-30s %-5d\n", par1, par2, par3, par4, par5);
 
 }*/
 
-void trimRight(char* s)
+void trimRight(char *s)
 {
     int i = (int)strlen(s) - 1;
     while (i >= 0 && (s[i] == ' ' || s[i] == '\n' || s[i] == '\r'))
@@ -147,9 +147,9 @@ void trimRight(char* s)
  * Works in place: s itself is changed.
  * Example: "   Avatar"  ->  "Avatar"
  */
-void trimLeft(char* s)
+void trimLeft(char *s)
 {
-    int i = 0;   /* index of the first char that is NOT a space */
+    int i = 0; /* index of the first char that is NOT a space */
 
     /* move i forward over all the spaces/tabs at the start.
      * The loop stops at the first real char, or at '\0'
@@ -170,107 +170,123 @@ void trimLeft(char* s)
 }
 
 /* one line -> new Song, or NULL if the line is not a valid record */
-void copyField(char* dst, const char* src, int len)
+void copyField(char *dst, const char *src, int len)
 {
     strncpy(dst, src, len);
-    dst[len] = '\0';//string end
+    dst[len] = '\0'; // string end
     trimRight(dst);
     trimLeft(dst);
 }
 
-bool ParseSongLine(const char * line, Song * song)
+bool ParseSongLine(const char *line, Song *song)
 {
-    
 
     if (strlen(line) <= TRACKNO_POS)
-        return false;            /* empty or broken line */
+        return false; /* empty or broken line */
     if (sscanf(line, "%d", &song->id) != 1)
-        return false;            /* header line: "ID" is not a number */
+        return false; /* header line: "ID" is not a number */
 
     copyField(song->artist, line + ARTIST_POS, FIELD_LEN);
-    copyField(song->album,  line + ALBUM_POS,  FIELD_LEN);
-    copyField(song->track,  line + TRACK_POS,  FIELD_LEN);
-    
+    copyField(song->album, line + ALBUM_POS, FIELD_LEN);
+    copyField(song->track, line + TRACK_POS, FIELD_LEN);
+
     song->trackNo = atoi(line + TRACKNO_POS);
 
     return true;
 }
 
-bool LoadSongs(const char * filename, Song_Node * * song_list){
+bool LoadSongs(const char *filename, Song_Node **song_list)
+{
 
     // return NULL in casde of empty list with it is valid result
-    FILE * fin =fopen(filename,"r");
-    if(fin==NULL){
-        printf("File %s Not Found\n",filename);
+    FILE *fin = fopen(filename, "r");
+    if (fin == NULL)
+    {
+        for (int i = 0; i < 2; i++)
+            fprintf(files[i], "File %s Not Found\n", filename);
+
         return false;
     }
-    Song_Node * list = NULL;
+    Song_Node *list = NULL;
     char line[512];
-    while(true){
-        if(fgets(line , 512 , fin)==NULL){ 
+    while (true)
+    {
+        if (fgets(line, 512, fin) == NULL)
+        {
             break;
         }
-          Song_Node * song=CreateNode();
+        Song_Node *song = CreateNode();
 
         bool success = ParseSongLine(line, &song->song);
-        if (success) {
+        if (success)
+        {
             list = AddNode(list, song);
-        }else{FreeList(song);}   
-             
-
+        }
+        else
+        {
+            FreeList(song);
+        }
     }
     fclose(fin);
-    * song_list = list;
+    *song_list = list;
     return true;
 }
 
-void WriteSongFile(const char * filename, Song_Node * song_list) {
-    FILE * fout=fopen(filename,"w");
-    if(fout==NULL){
-        printf("Cant Open File %s for write\n",filename);
-        return ;
+void WriteSongFile(const char *filename, Song_Node *song_list)
+{
+    FILE *fout = fopen(filename, "w");
+    if (fout == NULL)
+    {
+        printf("Cant Open File %s for write\n", filename);
+        return;
     }
-    
-    fprintf(fout,"%-5s %-30s %-29s %-9s %-30s\n",
-        "ID", "ArtistName" , "AlbumName" , "TrackNo" , "TrackName");
 
-    while(song_list!=NULL){
-        Song * s = &song_list->song;
-        fprintf(fout,"%-5d %-30s %-29s %-9d %-30s\n", 
-            s->id,s->artist,s->album,s->trackNo,s->track);
-        song_list=song_list->next;            
+    fprintf(fout, "%-5s %-30s %-29s %-9s %-30s\n",
+            "ID", "ArtistName", "AlbumName", "TrackNo", "TrackName");
+
+    while (song_list != NULL)
+    {
+        Song *s = &song_list->song;
+        fprintf(fout, "%-5d %-30s %-29s %-9d %-30s\n",
+                s->id, s->artist, s->album, s->trackNo, s->track);
+        song_list = song_list->next;
     }
     fclose(fout);
 }
 
-void PrintSongDetails(const Song_Node * current){
+void PrintSongDetails(const Song_Node *current)
+{
     // current - if NULL list is empty
-    if(current==NULL){
+    if (current == NULL)
+    {
         printf("Current song is undefined\n");
         return;
     }
     printf("song id:%d , artist: %s ,album:%s , track:%s , trackNo: %d\n",
-              current->song.id,current->song.artist,current->song.album
-              ,current->song.track,current->song.trackNo);
+           current->song.id, current->song.artist, current->song.album, current->song.track, current->song.trackNo);
 }
 
-void PrintSongList(Song_Node* song_list){
-    while(song_list!=NULL){
+void PrintSongList(Song_Node *song_list)
+{
+    while (song_list != NULL)
+    {
 
         PrintSongDetails(song_list);
 
-              song_list=song_list->next;
+        song_list = song_list->next;
     }
 }
 
-int ReadInt() {
+int ReadInt()
+{
     int n;
-    while (scanf("%d", &n) != 1) {
-        scanf("%*[^\n]");   /* throw away the bad input */
-        scanf("%*c");       /* throw away the '\n' */
+    while (scanf("%d", &n) != 1)
+    {
+        scanf("%*[^\n]"); /* throw away the bad input */
+        scanf("%*c");     /* throw away the '\n' */
         printf("Invalid input, enter a number: ");
     }
-    scanf("%*[^\n]");       /* clean the rest of the line after a good number too */
+    scanf("%*[^\n]"); /* clean the rest of the line after a good number too */
     scanf("%*c");
 
     return n;
@@ -289,8 +305,9 @@ int ReadInt() {
  *     and the rest of the line is thrown away (nothing is left
  *     in the input for the next read)
  */
-void ReadStr(char* buf, int size) {
-    char* nl;   /* will point to the '\n' inside buf, if there is one */
+void ReadStr(char *buf, int size)
+{
+    char *nl; /* will point to the '\n' inside buf, if there is one */
 
     /* fgets reads characters until ONE of these happens:
      *   1. it reads '\n' (the user pressed Enter) - the '\n' IS stored in buf
@@ -298,7 +315,8 @@ void ReadStr(char* buf, int size) {
      *   3. end of input (Ctrl+D / Ctrl+Z)         - fgets returns NULL
      * fgets always adds '\0' at the end of what it read.
      */
-    if (fgets(buf, size, stdin) == NULL) {
+    if (fgets(buf, size, stdin) == NULL)
+    {
         /* case 3: nothing could be read - return an empty string */
         buf[0] = '\0';
         return;
@@ -310,7 +328,8 @@ void ReadStr(char* buf, int size) {
      */
     nl = strchr(buf, '\n');
 
-    if (nl != NULL) {
+    if (nl != NULL)
+    {
         /* case 1: '\n' was found - the WHOLE line fit in buf.
          * Example:  user typed "Avatar" + Enter
          *           buf = "Avatar\n"
@@ -321,7 +340,8 @@ void ReadStr(char* buf, int size) {
          */
         *nl = '\0';
     }
-    else {
+    else
+    {
         /* case 2: no '\n' - buf filled up before the end of the line.
          * Example:  size = 31, user typed 40 chars + Enter
          *           buf   = first 30 chars (already ends with '\0')
@@ -329,119 +349,126 @@ void ReadStr(char* buf, int size) {
          * If we don't remove them, the NEXT read gets them instead of
          * waiting for the user. So we throw them away:
          */
-        scanf("%*[^\n]");   /* skip all chars up to the '\n' (* = don't store) */
-        scanf("%*c");       /* skip the '\n' itself                           */
+        scanf("%*[^\n]"); /* skip all chars up to the '\n' (* = don't store) */
+        scanf("%*c");     /* skip the '\n' itself                           */
     }
     trimLeft(buf);
     trimRight(buf);
 }
 
+int PrintMenuAndChoose()
+{
 
-
-
-int PrintMenuAndChoose(){
-
-    while(true) {
+    while (true)
+    {
 
         printf("Menu:\n1.Play 2.Next 3.Prev 4.Search 5.Add 6.Delete 7.Sort 8.Shuffle 0.Exit: ");
         int i = ReadInt();
 
-        if(i>=0 && i<=8) {
+        if (i >= 0 && i <= 8)
+        {
             return i;
         }
 
-        Log("Invalid Input ! please enter a number from 0 to 8 ");
-        // and try again    
+        for (int i = 0; i < 2; i++)
+            fprintf(files[i], "Invalid Input ! please enter a number from 0 to 8 ");
+        // and try again
     }
 }
 
-Song_Node * NextSong(Song_Node * current){
-    if(current==NULL)
-    return NULL;
-    if(current->next==NULL){
+Song_Node *NextSong(Song_Node *current)
+{
+    if (current == NULL)
+        return NULL;
+    if (current->next == NULL)
+    {
         return current; // stayin on last song
     }
-    current=current->next;
-    return current;    
+    current = current->next;
+    return current;
 }
 
-Song_Node * PrevSong(Song_Node * current){
-    if(current==NULL)
+Song_Node *PrevSong(Song_Node *current)
+{
+    if (current == NULL)
         return NULL;
-    if(current->prev==NULL){
+    if (current->prev == NULL)
+    {
         return current; // stayin on first song
     }
-    current=current->prev;
-    return current;    
-    
+    current = current->prev;
+    return current;
 }
 
-Song_Node * SearchSongByID(Song_Node * song_list, int id){// search by id only
+Song_Node *SearchSongByID(Song_Node *song_list, int id)
+{ // search by id only
 
+    while (song_list != NULL)
+    {
 
-    while(song_list != NULL) {
-
-        if(song_list->song.id == id){
+        if (song_list->song.id == id)
+        {
             return song_list;
         }
-        
-        song_list=song_list->next;        
+
+        song_list = song_list->next;
     }
 
-    return NULL; // not found    
-
+    return NULL; // not found
 }
 
+Song_Node *SearchSong(Song_Node *song_list)
+{ // search by id only
 
-Song_Node * SearchSong(Song_Node * song_list){// search by id only
+    int id = 0;
 
-    int id =0 ;
+    while (true)
+    {
 
-    while(true){
-        
-        
         printf("enter song id(-1 for exit) :");
 
         id = ReadInt();
-        
-        if(id==-1){
+
+        if (id == -1)
+        {
             return NULL;
-         }
-         break;
+        }
+        break;
     }
 
     return SearchSongByID(song_list, id);
 
-    return NULL; // not found    
-
+    return NULL; // not found
 }
 
-bool GetNewSongDetails(Song_Node * new_song) {
+bool GetNewSongDetails(Song_Node *new_song)
+{
     // return false if user wnat to abort
     // otherwise loop till valid input
 
     // dummy
 
-    Song * song = &new_song->song;
+    Song *song = &new_song->song;
 
     printf("Please enter song ID:(-1 to exit) ");
 
-    song->id=ReadInt();
-    if(song->id == -1) return false;
+    song->id = ReadInt();
+    if (song->id == -1)
+        return false;
     printf("Please enter artist name:");
-    ReadStr(song->artist,FIELD_LEN);
+    ReadStr(song->artist, FIELD_LEN);
     printf("Please enter Album name:");
-    ReadStr(song->album,FIELD_LEN);
+    ReadStr(song->album, FIELD_LEN);
     printf("Please enter track number: ");
-    song->trackNo=ReadInt();
+    song->trackNo = ReadInt();
     printf("Please enter a track name:");
-    ReadStr(song->track,FIELD_LEN);
+    ReadStr(song->track, FIELD_LEN);
 
     return true;
-
 }
 
-Song_Node* AddSong(Song_Node * song_list){
+Song_Node *AddSong(Song_Node *song_list)
+{
 
     // story of the function:
     // 2. create node
@@ -450,9 +477,10 @@ Song_Node* AddSong(Song_Node * song_list){
     // 3. Add it to the list
     // 4  rewrite the file
 
-    Song_Node * new_song = CreateNode(); // ✅
+    Song_Node *new_song = CreateNode(); // ✅
 
-    if ( ! GetNewSongDetails(new_song)) {
+    if (!GetNewSongDetails(new_song))
+    {
         FreeList(new_song);
         return song_list;
     }
@@ -460,231 +488,256 @@ Song_Node* AddSong(Song_Node * song_list){
     // todo search by ID, if found ignore and retunr
     // TBD
 
-    Song_Node * already = SearchSongByID(song_list, new_song->song.id);
-    if (already != NULL) {
+    Song_Node *already = SearchSongByID(song_list, new_song->song.id);
+    if (already != NULL)
+    {
         printf("!!!Song with id %d already exist, ignoring!!!\n");
         FreeList(new_song);
         return song_list;
     }
 
-    song_list = AddNode(song_list,new_song); //✅
+    song_list = AddNode(song_list, new_song); // ✅
 
     WriteSongFile(PLAYLIST_FILE_NAME, song_list);
     printf("List fater addition:\n");
-    
 
     return song_list;
-
-
 }
 
-Song_Node* DeleteSong(Song_Node * song_list){
-    Song_Node * deletelist = song_list;
-    int id =0 ;
+Song_Node *DeleteSong(Song_Node *song_list)
+{
+    Song_Node *deletelist = song_list;
+    int id = 0;
 
-    while(true){
-        
-        
+    while (true)
+    {
+
         printf("enter song id for deletion(-1 for exit) :");
 
         id = ReadInt();
-        
-        if(id==-1){
+
+        if (id == -1)
+        {
             return song_list;
-         }
-         break;
+        }
+        break;
     }
-    while(deletelist!=NULL){
-        if(deletelist->song.id ==id){
-            if(deletelist->prev==NULL){
-                song_list=deletelist->next;
+    while (deletelist != NULL)
+    {
+        if (deletelist->song.id == id)
+        {
+            if (deletelist->prev == NULL)
+            {
+                song_list = deletelist->next;
                 // thisd also handel the case d->next == NULL
-            }else{
-                // thisd also handel the case d->next == NULL
-                deletelist->prev->next=deletelist->next;
-                
             }
-            if(deletelist->next!=NULL){
-                deletelist->next->prev=deletelist->prev;  
-           }
-            deletelist->next=NULL;
+            else
+            {
+                // thisd also handel the case d->next == NULL
+                deletelist->prev->next = deletelist->next;
+            }
+            if (deletelist->next != NULL)
+            {
+                deletelist->next->prev = deletelist->prev;
+            }
+            deletelist->next = NULL;
             FreeList(deletelist);
             break;
-
-
-        }else{
-            deletelist=deletelist->next;
         }
+        else
+        {
+            deletelist = deletelist->next;
         }
-        if(deletelist==NULL){
-            printf("cant found song  id %d \n",id);
-        } else {
-            WriteSongFile(PLAYLIST_FILE_NAME, song_list);
-            printf("List fater deletion:\n");
-            PrintSongList(song_list);
-        }
-        
-        return song_list;
-       
+    }
+    if (deletelist == NULL)
+    {
+        printf("cant found song  id %d \n", id);
+    }
+    else
+    {
+        WriteSongFile(PLAYLIST_FILE_NAME, song_list);
+        printf("List fater deletion:\n");
+        PrintSongList(song_list);
     }
 
+    return song_list;
+}
 
-    Song_Node * SortByArtistName(Song_Node * song_list){
+Song_Node *SortByArtistName(Song_Node *song_list)
+{
 
-        int length=ListLenght(song_list);
+    int length = ListLenght(song_list);
 
-        for(int i=length-1 ; i>=1 ; i--){
-            Song_Node * current = song_list;
-            for(int j=1; j<=i ; j++){
-                char * artist_1=current->song.artist;
-                char * artist_2=current->next->song.artist;
-                if(strcmp(artist_1,artist_2)>0){
-                    Song temp = current->song;
-                    current->song=current->next->song;
-                    current->next->song=temp;
-                }
-                current=current->next;
+    for (int i = length - 1; i >= 1; i--)
+    {
+        Song_Node *current = song_list;
+        for (int j = 1; j <= i; j++)
+        {
+            char *artist_1 = current->song.artist;
+            char *artist_2 = current->next->song.artist;
+            if (strcmp(artist_1, artist_2) > 0)
+            {
+                Song temp = current->song;
+                current->song = current->next->song;
+                current->next->song = temp;
             }
+            current = current->next;
         }
-
-        return song_list;
     }
 
-    
-    Song_Node * SortByAlbumName(Song_Node * song_list){
+    return song_list;
+}
 
-        int length=ListLenght(song_list);
+Song_Node *SortByAlbumName(Song_Node *song_list)
+{
 
-        for(int i=length-1 ; i>=1 ; i--){
-            Song_Node * current = song_list;
-            for(int j=1; j<=i ; j++){
-                char * artist_1=current->song.album;
-                char * artist_2=current->next->song.album;
-                if(strcmp(artist_1,artist_2)>0){
-                    Song temp = current->song;
-                    current->song=current->next->song;
-                    current->next->song=temp;
-                }
-                current=current->next;
+    int length = ListLenght(song_list);
+
+    for (int i = length - 1; i >= 1; i--)
+    {
+        Song_Node *current = song_list;
+        for (int j = 1; j <= i; j++)
+        {
+            char *artist_1 = current->song.album;
+            char *artist_2 = current->next->song.album;
+            if (strcmp(artist_1, artist_2) > 0)
+            {
+                Song temp = current->song;
+                current->song = current->next->song;
+                current->next->song = temp;
             }
+            current = current->next;
         }
-
-        return song_list;
     }
 
-    Song_Node * SortByTrackName(Song_Node * song_list){
+    return song_list;
+}
 
-        int length=ListLenght(song_list);
+Song_Node *SortByTrackName(Song_Node *song_list)
+{
 
-        for(int i=length-1 ; i>=1 ; i--){
-            Song_Node * current = song_list;
-            for(int j=1; j<=i ; j++){
-                char * artist_1=current->song.track;
-                char * artist_2=current->next->song.track;
-                if(strcmp(artist_1,artist_2)>0){
-                    Song temp = current->song;
-                    current->song=current->next->song;
-                    current->next->song=temp;
-                }
-                current=current->next;
+    int length = ListLenght(song_list);
+
+    for (int i = length - 1; i >= 1; i--)
+    {
+        Song_Node *current = song_list;
+        for (int j = 1; j <= i; j++)
+        {
+            char *artist_1 = current->song.track;
+            char *artist_2 = current->next->song.track;
+            if (strcmp(artist_1, artist_2) > 0)
+            {
+                Song temp = current->song;
+                current->song = current->next->song;
+                current->next->song = temp;
             }
+            current = current->next;
         }
-
-        return song_list;
     }
 
-Song_Node* SortPlaylist(Song_Node * song_list){
-    int sort =0;
-    while(true){
+    return song_list;
+}
+
+Song_Node *SortPlaylist(Song_Node *song_list)
+{
+    int sort = 0;
+    while (true)
+    {
         printf("Please enter 1 to sort by artist name,  2 to sort by album name , 3 to sort by track name(-1 for exit)\n ");
         sort = ReadInt();
-        if (sort== -1){
+        if (sort == -1)
+        {
             return song_list;
-            }
-            break;
-    
+        }
+        break;
     }
-    
-    switch(sort){
 
-    case 1: 
-          song_list=SortByArtistName(song_list);
-            break;
+    switch (sort)
+    {
+
+    case 1:
+        song_list = SortByArtistName(song_list);
+        break;
 
     case 2:
-          song_list=SortByAlbumName(song_list);
-            break;
+        song_list = SortByAlbumName(song_list);
+        break;
     case 3:
-          song_list=SortByTrackName(song_list);
-            break;
+        song_list = SortByTrackName(song_list);
+        break;
     default:
-        
-            printf("please choose currectly");
-            } 
-    
-    
-    return song_list;
 
-}
-
-Song_Node* ShuffelList(Song_Node * song_list){
-
-    
-    int length=ListLenght(song_list);
-
-    for(int i=(length-1)*5 ; i>=1 ; i--){
-            Song_Node * current = song_list;
-            for(int j=1; j<=length-1 ; j++){
-                char * artist_1=current->song.track;
-                char * artist_2=current->next->song.track;
-                if(rand()%2){
-                    Song temp = current->song;
-                    current->song=current->next->song;
-                    current->next->song=temp;
-                }
-                current=current->next;
-            }
-        }
-
-        return song_list;
+        printf("please choose currectly");
     }
 
-
-
-
-
-
-
-
-int main(){
-    
-
-log_file =OpenLogFile(LOG_FILE_NAME);
-if(log_file == NULL){
-    printf("Cant Open log file");
-    return 1;
+    return song_list;
 }
-// from this point log() can be called
 
-Song_Node * song_list = NULL;
-bool success = LoadSongs(PLAYLIST_FILE_NAME, &song_list);
+Song_Node *ShuffelList(Song_Node *song_list)
+{
 
-if( ! success ){
-    Log("Cant Open Playlist file");
+    int length = ListLenght(song_list);
 
-    return 1;
+    for (int i = (length - 1) * 5; i >= 1; i--)
+    {
+        Song_Node *current = song_list;
+        for (int j = 1; j <= length - 1; j++)
+        {
+            char *artist_1 = current->song.track;
+            char *artist_2 = current->next->song.track;
+            if (rand() % 2)
+            {
+                Song temp = current->song;
+                current->song = current->next->song;
+                current->next->song = temp;
+            }
+            current = current->next;
+        }
+    }
 
+    return song_list;
 }
-PrintSongList(song_list);
-const Song_Node * current = song_list;
 
-int menu_selection = -1;
+int main()
+{
 
-while(menu_selection != 0){
-    printf("Current song:");
-    PrintSongDetails(current);
-    menu_selection = PrintMenuAndChoose();
-    switch (menu_selection){
+    FILE *log_file = OpenLogFile(LOG_FILE_NAME);
+    if (log_file == NULL)
+    {
+        printf("Cant Open log file %s. aborting ... \n", LOG_FILE_NAME);
+        return 1; // exit main
+    }
+    files[0] = stdout;
+
+    files[1] = log_file;
+    // from this point log() can be called
+
+    for (int i = 0; i < 2; i++)
+        fprintf(files[i], "========== Programa started by the GREAT DROR\n");
+
+    Song_Node *song_list = NULL;
+    bool success = LoadSongs(PLAYLIST_FILE_NAME, &song_list);
+
+    if (!success)
+    {
+        for (int i = 0; i < 2; i++)
+            fprintf(files[i], ("Cant Open Playlist file\n"));
+
+        fclose(files[1]);
+        return 1;
+    }
+    PrintSongList(song_list);
+    const Song_Node *current = song_list;
+
+    int menu_selection = -1;
+
+    while (menu_selection != 0)
+    {
+        printf("Current song:");
+        PrintSongDetails(current);
+        menu_selection = PrintMenuAndChoose();
+        switch (menu_selection)
+        {
         case 0:
             break; // while will be terminated
         case 1:
@@ -692,62 +745,65 @@ while(menu_selection != 0){
             PrintSongDetails(current);
             break; // continue the while
         case 2:
-            current=NextSong(current);
+            current = NextSong(current);
             break;
         case 3:
-            current=PrevSong(current);
+            current = PrevSong(current);
             break;
         case 4:
-            Song_Node* search_result=SearchSong(song_list);
-            if(search_result == NULL) {
+            Song_Node *search_result = SearchSong(song_list);
+            if (search_result == NULL)
+            {
                 printf("Song not found\n");
-            } else {
-                current=search_result;
+            }
+            else
+            {
+                current = search_result;
             }
             break;
         case 5:
-            song_list=AddSong(song_list);
+            song_list = AddSong(song_list);
             PrintSongList(song_list);
-            if (current == NULL) {  // was NULL due to empty list
+            if (current == NULL)
+            {                        // was NULL due to empty list
                 current = song_list; // first song
             }
             break;
         case 6:
             int saved_current = -1;
-            if (current != NULL) {
+            if (current != NULL)
+            {
                 saved_current = current->song.id;
             }
-            song_list=DeleteSong(song_list);
-            if (saved_current != -1) {
+            song_list = DeleteSong(song_list);
+            if (saved_current != -1)
+            {
                 current = SearchSongByID(song_list, saved_current);
-                if (current == NULL) {
+                if (current == NULL)
+                {
                     current = song_list; // first song
                 }
             }
-            
+
             break;
         case 7:
-            song_list=SortPlaylist(song_list);
+            song_list = SortPlaylist(song_list);
             PrintSongList(song_list);
             break;
         case 8:
-            song_list=ShuffelList(song_list);
+            song_list = ShuffelList(song_list);
             PrintSongList(song_list);
             break;
 
         default:
             // internal SW error , handled by inner function
             // try again
+        }
     }
+
+    FreeList(song_list);
+    fclose(files[1]);
 }
-
-FreeList(song_list);
-fclose(log_file);
-
-}
-
-
-
 
 /*check argc -&gt; if no file name: print usage, exit
 load songs from file
