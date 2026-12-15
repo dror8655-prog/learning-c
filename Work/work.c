@@ -437,6 +437,80 @@ Song_Node *SearchByArtistName(Song_Node *song_list)
 
     return SearchSongByArtistNameImpl(song_list, name);
 }
+Song_Node *SearchSongByAlbumNameImpl(Song_Node *song_list, char * name)
+{ // search by id only
+
+    while (song_list != NULL)
+    {
+
+        if (strcmpi(song_list->song.album, name) == 0 ) {
+            return song_list;
+        }
+
+        song_list = song_list->next;
+    }
+
+    return NULL; // not found
+}
+
+Song_Node *SearchByAlbumName(Song_Node *song_list)
+{ // search by id only
+
+    char name[200];
+
+    while (true)
+    {
+
+        printf("enter album name(enter for exit) :");
+
+        ReadStr(name, 200);
+
+        if (strlen(name) == 0)
+        {
+            return NULL;
+        }
+        break;
+    }
+
+    return SearchSongByAlbumNameImpl(song_list, name);
+}
+Song_Node *SearchSongByTrackNameImpl(Song_Node *song_list, char * name)
+{ // search by id only
+
+    while (song_list != NULL)
+    {
+
+        if (strcmpi(song_list->song.track, name) == 0 ) {
+            return song_list;
+        }
+
+        song_list = song_list->next;
+    }
+
+    return NULL; // not found
+}
+
+Song_Node *SearchByTrackName(Song_Node *song_list)
+{ // search by id only
+
+    char name[200];
+
+    while (true)
+    {
+
+        printf("enter track name(enter for exit) :");
+
+        ReadStr(name, 200);
+
+        if (strlen(name) == 0)
+        {
+            return NULL;
+        }
+        break;
+    }
+
+    return SearchSongByTrackNameImpl(song_list, name);
+}
 Song_Node *SearchSong(Song_Node *song_list)
 {
     int slection = 0;
@@ -460,10 +534,10 @@ Song_Node *SearchSong(Song_Node *song_list)
         break;
 
     case 2:
-        result = SearchByArtistName(song_list);
+        result = SearchByAlbumName(song_list);
         break;
     case 3:
-        result = SearchByArtistName(song_list);
+        result = SearchByTrackName(song_list);
         break;
     default:
 
