@@ -1,3 +1,19 @@
-Work/work.exe
-Work/LOG.txt
+# Build artifacts
+*.exe
+*.o
+*.obj
+*.out
+*.pdb
+*.ilk
+*.dll
+*.a
+*.lib
+*.exp
+
+# Logs
+*.log
 LOG.txt
+
+# OS / editor
+Thumbs.db
+.DS_Store
