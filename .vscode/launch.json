@@ -1,0 +1,18 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug algs/task1",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/algs/task1/task1.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}/algs/task1",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "C:\\msys64\\ucrt64\\bin\\gdb.exe",
+            "preLaunchTask": "build algs/task1"
+        }
+    ]
+}
