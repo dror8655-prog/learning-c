@@ -4,65 +4,59 @@
 #include <stdbool.h>
 
 /*
- * Stack of ints (LIFO: last pushed is first popped).
- * Linked-list based: every operation is O(1), except stack_clear which is O(n).
+ * Stack - abstract data type of ints, LIFO (Last In, First Out):
+ * the last element pushed is the first one popped.
+ * All operations are O(1) except DestroyStack, which is O(n).
+ *
+ * The structure is opaque: use only the functions below.
  *
  * Usage:
- *     Stack s;
- *     stack_init(&s);
- *     stack_push(&s, 5);
- *     int v;
- *     if (stack_pop(&s, &v)) { ... }
- *     stack_clear(&s);      // always call when done, to free memory
+ *     Stack *s = CreateStack();
+ *     Push(5, s);
+ *     int x = Pop(s);
+ *     DestroyStack(s);      // always call when done, to free memory
+ *
+ * Error handling: Top and Pop must not be called on an empty stack.
+ * Check StackIsEmpty first. Calling them on an empty stack prints an error
+ * message and terminates the program.
  */
 
-typedef struct StackNode {
-    int value;
-    struct StackNode *next;   /* node below this one, NULL at the bottom */
-} StackNode;
-
-typedef struct {
-    StackNode *top;   /* NULL when the stack is empty */
-    int size;         /* number of elements; read-only for callers */
-} Stack;
+typedef struct Stack Stack;
 
 /*
- * Prepares an empty stack. Must be called before any other function.
- * Do not call on a stack that still holds elements (call stack_clear first),
- * or its nodes leak.
+ * CreateStack - returns a new empty stack.
+ * Returns NULL if memory allocation failed.
  */
-void stack_init(Stack *s);
+Stack *CreateStack(void);
 
 /*
- * Puts value on top of the stack.
- * Returns true on success, false if memory allocation failed
- * (the stack is left unchanged).
+ * Push - puts x on top of stack S.
+ * Terminates the program if memory allocation fails.
  */
-bool stack_push(Stack *s, int value);
+void Push(int x, Stack *S);
 
 /*
- * Removes the top element.
- * If out is not NULL, the removed value is stored in *out.
- * Returns true on success, false if the stack is empty
- * (*out is not touched).
+ * Top - returns the element on top of S, without changing S.
+ * Precondition: S is not empty.
  */
-bool stack_pop(Stack *s, int *out);
+int Top(const Stack *S);
 
 /*
- * Reads the top element without removing it.
- * The value is stored in *out, which must not be NULL.
- * Returns true on success, false if the stack is empty
- * (*out is not touched).
+ * Pop - removes the element on top of S and returns it.
+ * Precondition: S is not empty.
  */
-bool stack_peek(const Stack *s, int *out);
+int Pop(Stack *S);
 
-/* Returns true if the stack has no elements. */
-bool stack_is_empty(const Stack *s);
+/* StackIsEmpty - returns true if S has no elements, false otherwise. */
+bool StackIsEmpty(const Stack *S);
+
+/* StackSize - returns the number of elements in S. */
+int StackSize(const Stack *S);
 
 /*
- * Removes and frees every element. The stack is empty and
- * still usable afterwards.
+ * DestroyStack - frees S and all its elements.
+ * S must not be used afterwards. Passing NULL is allowed and does nothing.
  */
-void stack_clear(Stack *s);
+void DestroyStack(Stack *S);
 
 #endif

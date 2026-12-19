@@ -6,24 +6,26 @@
 #include "queue.h"
 
 int main(void) {
-    Stack s;
-    Queue q;
-    int v;
-
-    stack_init(&s);
-    queue_init(&q);
+    Stack *S = CreateStack();
+    Queue *Q = CreateQueue();
 
     for (int i = 1; i <= 3; i++) {
-        stack_push(&s, i);
-        queue_enqueue(&q, i);
+        Push(i, S);
+        Enqueue(i, Q);
     }
 
+    printf("stack size %d, top %d\n", StackSize(S), Top(S));
+    printf("queue size %d, front %d\n", QueueSize(Q), Front(Q));
+
     printf("stack pops: ");
-    while (stack_pop(&s, &v)) printf("%d ", v);
+    while (!StackIsEmpty(S)) printf("%d ", Pop(S));
     printf("\nqueue dequeues: ");
-    while (queue_dequeue(&q, &v)) printf("%d ", v);
+    while (!QueueIsEmpty(Q)) printf("%d ", Dequeue(Q));
     printf("\n");
 
     /* TODO: write the task here */
+
+    DestroyStack(S);
+    DestroyQueue(Q);
     return 0;
 }
