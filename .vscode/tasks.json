@@ -14,6 +14,20 @@
             "options": { "cwd": "${workspaceFolder}/algs" },
             "problemMatcher": ["$gcc"],
             "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "type": "shell",
+            "label": "build algs/task6",
+            "command": "C:\\msys64\\ucrt64\\bin\\gcc.exe",
+            "args": [
+                "-g", "-Wall",
+                "-I.",
+                "task6/task6.c", "stack.c", "queue.c",
+                "-o", "task6/task6.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}/algs" },
+            "problemMatcher": ["$gcc"],
+            "group": "build"
         }
     ]
 }
